@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview</title>
+<meta name="robots" content="noindex, nofollow, noarchive, noimageindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<style>html,body{margin:0;background:#0b1626;color:#b7c7d9;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}p{margin:0;padding:28px}</style>
+</head>
+<body>
+<p id="m"></p>
+<script>
+// The pages lie here locked. The key is the part of the link after the #; it never leaves the browser.
+(async () => {
+  const say = t => { document.getElementById('m').textContent = t; };
+  try {
+    const k = location.hash.slice(1); if (!k) return say('This link is not complete.');
+    const raw = Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((k.length + 3) % 4)), c => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+    const file = new URLSearchParams(location.search).get('p') === '2' ? 'b.bin' : 'a.bin';
+    const r = await fetch(file, { cache: 'no-cache' }); if (!r.ok) throw Error(file);
+    const b = new Uint8Array(await r.arrayBuffer());
+    const page = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, key, b.subarray(12)));
+    document.open(); document.write(page); document.close();
+  } catch (e) { say('This link does not open the pages. Ask for a new one.'); }
+})();
+</script>
+</body>
+</html>
